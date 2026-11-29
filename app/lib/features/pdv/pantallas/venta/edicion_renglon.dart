@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/tema/colores.dart';
 import '../../../../core/formato/formato.dart';
+import '../../../../core/widgets/ilustracion_producto.dart';
 import '../../estado/carrito.dart';
 import 'comun.dart';
 
@@ -85,16 +86,47 @@ class _EdicionRenglonState extends ConsumerState<EdicionRenglon> {
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            const SizedBox(height: 24),
-            Text(
-              nombreItem(actual),
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: c.tinta,
-              ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: c.linea),
+                  ),
+                  child: IlustracionProducto(
+                    producto: actual.producto,
+                    radio: 13,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        nombreItem(actual),
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: c.tinta,
+                        ),
+                      ),
+                      if (actual.producto.presentacion != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          actual.producto.presentacion!,
+                          style: TextStyle(fontSize: 14, color: c.tinta2),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

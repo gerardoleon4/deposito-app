@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/tema/colores.dart';
 import '../../../core/formato/formato.dart';
 import '../../../core/widgets/estados.dart';
+import '../../../core/widgets/ilustracion_producto.dart';
 import '../../catalogo/estado/productos.dart';
 import '../../envases/datos/modelos_envases.dart';
 import '../../envases/pantallas/modal_recepcion_envases.dart';
@@ -166,16 +167,53 @@ class _PuntoVentaState extends ConsumerState<PuntoVenta>
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                const SizedBox(height: 24),
-                Text(
-                  prod.nombre,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: c.tinta,
-                  ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Container(
+                      width: 96,
+                      height: 96,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: c.linea),
+                      ),
+                      child: IlustracionProducto(producto: prod, radio: 15),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            prod.nombre,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: c.tinta,
+                            ),
+                          ),
+                          if (prod.presentacion != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              prod.presentacion!,
+                              style: TextStyle(fontSize: 15, color: c.tinta2),
+                            ),
+                          ],
+                          const SizedBox(height: 6),
+                          Text(
+                            'Existencia: ${existenciaLegible(prod)}',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: prod.bajoMinimo ? c.alerta : c.verde,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 22),
                 Row(
                   children: [
                     Expanded(
