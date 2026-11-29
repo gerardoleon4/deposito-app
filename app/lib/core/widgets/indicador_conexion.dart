@@ -29,6 +29,10 @@ class IndicadorConexion extends ConsumerWidget {
         const Color(0xFF9A8B7A),
         Textos.sinConexionReintentando,
       ),
+      EstadoConexion.revocada => (
+        const Color(0xFFDC2626),
+        'Desvinculada de la caja',
+      ),
     };
     return Semantics(
       label: Textos.conexion(texto),

@@ -502,8 +502,8 @@ void main() {
 
     test('caja.* solo llega a la caja; venta.* llega a todos', () async {
       final pid = await crearProducto();
-      final caja = await conectar(s.claveCaja);
       final terminal = await conectar(await s.registrarTerminal());
+      final caja = await conectar(s.claveCaja);
 
       await s.abrirCaja();
       expect(await siguiente(caja), 'caja.abierta');
@@ -544,6 +544,29 @@ void main() {
       final tipos = [await siguiente(terminal), await siguiente(terminal)];
       expect(tipos, ['producto.actualizado', 'venta.cancelada']);
       expect(terminal.current['datos'], {'id': venta['id']});
+    });
+
+    test('revocar terminal avisa terminal.revocada a la terminal y terminal.actualizada a la caja', () async {
+      final caja = await conectar(s.claveCaja);
+      final clave = await s.registrarTerminal();
+      final terminal = await conectar(clave);
+
+      expect(
+        await hasta(caja, 'terminal.actualizada'),
+        contains('terminal.actualizada'),
+      );
+
+      final lista =
+          json(await s.get('/api/v1/terminales'))['terminales'] as List;
+      final id = (lista.single as Map)['id'] as String;
+
+      await s.delete('/api/v1/terminales/$id');
+      expect(await siguiente(terminal), 'terminal.revocada');
+      expect(terminal.current['datos'], {'id': id});
+      expect(
+        await hasta(caja, 'terminal.actualizada'),
+        contains('terminal.actualizada'),
+      );
     });
   });
 }

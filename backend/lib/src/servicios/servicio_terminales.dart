@@ -3,6 +3,7 @@ import '../comun/fechas.dart';
 import '../comun/json.dart';
 import '../comun/seguridad.dart';
 import '../db/repositorio_terminales.dart';
+import '../modelos/evento.dart';
 import '../modelos/terminal.dart';
 import '../ws/hub.dart';
 
@@ -66,6 +67,10 @@ class ServicioTerminales {
       ultimaConexion: ahora,
     );
     _repo.insertar(terminal, claveHash: hashClave(clave));
+    _hub.emitirACaja(TiposEvento.terminalActualizada, {
+      'id': terminal.id,
+      'registrada': true,
+    });
     return (terminal: terminal, clave: clave);
   }
 
@@ -94,5 +99,9 @@ class ServicioTerminales {
     if (!_repo.revocar(id)) throw ErrorApi.noEncontrado('la terminal');
     _ultimaMarca.remove(id);
     await _hub.desconectarTerminal(id);
+    _hub.emitirACaja(TiposEvento.terminalActualizada, {
+      'id': id,
+      'revocada': true,
+    });
   }
 }

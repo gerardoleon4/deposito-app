@@ -533,4 +533,52 @@ void main() {
       containsAllInOrder([EstadoConexion.sinConexion, EstadoConexion.enLinea]),
     );
   });
+
+  test(
+    'revocar una terminal pasa su tiempo real a revocada sin reintentar',
+    () async {
+      final codigo = await caja.crearCodigoEmparejamiento();
+      final registro = await ApiHttp.registrarTerminal(
+        base: caja.base,
+        nombre: 'Tel Test',
+        codigo: codigo.codigo,
+      );
+      final apiTerminal = ApiHttp(base: caja.base, clave: registro.clave);
+      final tiempoReal = TiempoReal(apiTerminal);
+      addTearDown(tiempoReal.cerrar);
+
+      await tiempoReal.estados.firstWhere((e) => e == EstadoConexion.enLinea);
+      final revocada = tiempoReal.estados.firstWhere(
+        (e) => e == EstadoConexion.revocada,
+      );
+
+      await caja.revocarTerminal(registro.terminal.id);
+      await revocada.timeout(const Duration(seconds: 5));
+      expect(tiempoReal.estado, EstadoConexion.revocada);
+    },
+  );
+
+  test(
+    'revocar una terminal pasa su tiempo real a revocada sin reintentar',
+    () async {
+      final codigo = await caja.crearCodigoEmparejamiento();
+      final registro = await ApiHttp.registrarTerminal(
+        base: caja.base,
+        nombre: 'Tel Test',
+        codigo: codigo.codigo,
+      );
+      final apiTerminal = ApiHttp(base: caja.base, clave: registro.clave);
+      final tiempoReal = TiempoReal(apiTerminal);
+      addTearDown(tiempoReal.cerrar);
+
+      await tiempoReal.estados.firstWhere((e) => e == EstadoConexion.enLinea);
+      final revocada = tiempoReal.estados.firstWhere(
+        (e) => e == EstadoConexion.revocada,
+      );
+
+      await caja.revocarTerminal(registro.terminal.id);
+      await revocada.timeout(const Duration(seconds: 5));
+      expect(tiempoReal.estado, EstadoConexion.revocada);
+    },
+  );
 }

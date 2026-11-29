@@ -32,25 +32,24 @@ class _ConectarTerminalState extends ConsumerState<ConectarTerminal> {
   CodigoEmparejamiento? _codigo;
   Object? _error;
   Timer? _reloj;
-  Timer? _sondeo;
   var _restante = Duration.zero;
-  var _terminalesAlAbrir = -1;
+  Set<String>? _idsConocidos;
 
   @override
   void initState() {
     super.initState();
     _generar();
-    // Mientras el diálogo está abierto se revisa seguido si ya se vinculó una.
-    _sondeo = Timer.periodic(
-      const Duration(seconds: 2),
-      (_) => ref.invalidate(terminalesProvider),
-    );
+    // Refresca la IP local al abrir el diálogo por si el iPad cambió de Wi-Fi.
+    Future.microtask(() {
+      if (!mounted) return;
+      ref.invalidate(direccionLocalProvider);
+      ref.invalidate(terminalesProvider);
+    });
   }
 
   @override
   void dispose() {
     _reloj?.cancel();
-    _sondeo?.cancel();
     super.dispose();
   }
 
@@ -90,20 +89,26 @@ class _ConectarTerminalState extends ConsumerState<ConectarTerminal> {
     final terminales = ref.watch(terminalesProvider);
 
     // Si aparece una terminal nueva mientras está abierto, el código ya se usó.
-    final total = terminales.value?.length;
-    if (total != null) {
-      if (_terminalesAlAbrir < 0) {
-        _terminalesAlAbrir = total;
-      } else if (total > _terminalesAlAbrir) {
-        _terminalesAlAbrir = total;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          avisar(
-            context,
-            '${terminales.value!.last.nombre} se conectó a la caja',
-          );
-          _generar();
-        });
+    final listaActual = terminales.value;
+    if (listaActual != null) {
+      final idsActuales = {for (final t in listaActual) t.id};
+      final conocidos = _idsConocidos;
+      if (conocidos == null) {
+        _idsConocidos = idsActuales;
+      } else {
+        final nuevas = [
+          for (final t in listaActual)
+            if (!conocidos.contains(t.id)) t,
+        ];
+        _idsConocidos = idsActuales;
+        if (nuevas.isNotEmpty) {
+          final nueva = nuevas.first;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            avisar(context, '${nueva.nombre} se conectó a la caja');
+            _generar();
+          });
+        }
       }
     }
 
@@ -213,11 +218,32 @@ class _ConectarTerminalState extends ConsumerState<ConectarTerminal> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          ip == null
-                              ? 'Sin Wi-Fi'
-                              : 'Caja: $ip · puerto $puertoServidor',
-                          style: textos.titleSmall?.copyWith(color: c.tinta2),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                ip == null
+                                    ? 'Sin Wi-Fi'
+                                    : 'Caja: $ip · puerto $puertoServidor',
+                                style: textos.titleSmall?.copyWith(
+                                  color: c.tinta2,
+                                ),
+                              ),
+                            ),
+                            if (ip == null) ...[
+                              const SizedBox(width: 8),
+                              TextButton.icon(
+                                onPressed: () =>
+                                    ref.invalidate(direccionLocalProvider),
+                                icon: const Icon(
+                                  Icons.wifi_find_rounded,
+                                  size: 18,
+                                ),
+                                label: const Text('Actualizar IP'),
+                              ),
+                            ],
+                          ],
                         ),
                         const SizedBox(height: 16),
                         Row(

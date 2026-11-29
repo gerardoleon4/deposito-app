@@ -1006,8 +1006,10 @@ Todos los mensajes del servidor tienen esta forma:
 | `caja.actualizada` | Se registra un movimiento de caja | `{ "turno": <turno> }` |
 | `caja.cerrada` | Se hace el corte | `{ "turno": <turno> }` |
 | `alerta.nueva` | Un producto baja de su mínimo o se agota (ver abajo) | `{ "alerta": <alerta> }`, con la forma de un elemento de [Listar alertas](#listar-alertas) |
+| `terminal.actualizada` | Una terminal se registra, conecta, desconecta o se revoca (solo caja) | `{ "id": "t_..." }` |
+| `terminal.revocada` | La caja desvincula a esta terminal (solo a la terminal afectada, antes de cerrar su socket con código `4001`) | `{ "id": "t_..." }` |
 
-Los eventos `caja.*` **solo se mandan a la caja**: el `<turno>` trae montos que una terminal no puede pedir (la sección [Caja](#caja) es Solo caja). Los demás eventos llegan a todos.
+Los eventos `caja.*` y `terminal.actualizada` **solo se mandan a la caja**: el `<turno>` trae montos que una terminal no puede pedir (la sección [Caja](#caja) es Solo caja). `terminal.revocada` solo se manda a los sockets de la terminal revocada. Los demás eventos llegan a todos.
 
 `alerta.nueva` se manda cuando la alerta de existencia de un producto empeora: de nada a `poco_stock` o `agotado`, o de `poco_stock` a `agotado`. Da igual la causa: venta, merma, conteo, alta del producto o un mínimo editado. Mientras siga igual no se repite; si se resurte y vuelve a bajar, se manda otra vez. Las caducidades no mandan evento porque cambian con el día, no con una operación.
 

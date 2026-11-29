@@ -30,12 +30,21 @@ class Hub {
       if (s.terminalId != null) s.terminalId!,
   };
 
+  /// Código WebSocket usado al cerrar una terminal revocada.
+  static const codigoCierreRevocada = 4001;
+
   void conectar(WebSocketChannel canal, Sesion sesion) {
     _conexiones[canal] = sesion;
     _bitacora.info(
       'WS conectado: ${sesion.nombre} (${_conexiones.length} abiertos)',
     );
     _enviar(canal, _evento(TiposEvento.conexionLista, {'version': version}));
+    if (sesion.terminalId != null) {
+      emitirACaja(TiposEvento.terminalActualizada, {
+        'id': sesion.terminalId,
+        'conectada': true,
+      });
+    }
     canal.stream.listen(
       (_) {}, // El cliente no manda mensajes por ahora (contrato).
       onDone: () => _quitar(canal),
@@ -60,15 +69,23 @@ class Hub {
     }
   }
 
-  /// Cierra los WebSocket de una terminal revocada.
+  /// Avisa y cierra los WebSocket de una terminal revocada.
   Future<void> desconectarTerminal(String terminalId) async {
     final canales = [
       for (final e in _conexiones.entries)
         if (e.value.terminalId == terminalId) e.key,
     ];
+    final aviso = jsonEncode(
+      _evento(TiposEvento.terminalRevocada, {'id': terminalId}).toJson(),
+    );
     for (final c in canales) {
       _conexiones.remove(c);
-      await c.sink.close();
+      try {
+        c.sink.add(aviso);
+      } catch (_) {}
+      try {
+        await c.sink.close(codigoCierreRevocada, 'terminal_revocada');
+      } catch (_) {}
     }
   }
 
@@ -102,6 +119,12 @@ class Hub {
       _bitacora.info(
         'WS desconectado: ${sesion.nombre} (${_conexiones.length} abiertos)',
       );
+      if (sesion.terminalId != null) {
+        emitirACaja(TiposEvento.terminalActualizada, {
+          'id': sesion.terminalId,
+          'conectada': false,
+        });
+      }
     }
   }
 }

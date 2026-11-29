@@ -9,9 +9,10 @@ import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../api/api.dart';
+import '../api/fallo_api.dart';
 import '../api/proveedores.dart';
 
-enum EstadoConexion { conectando, enLinea, sinConexion }
+enum EstadoConexion { conectando, enLinea, sinConexion, revocada }
 
 /// Evento que la app genera al reconectarse: quien lo escuche debe volver a
 /// pedir sus datos completos (regla del contrato).
@@ -76,19 +77,58 @@ class TiempoReal {
       canal.stream.listen(
         (mensaje) {
           try {
-            _eventos.add(
-              Evento.fromJson((jsonDecode(mensaje as String) as Map).cast()),
+            final evento = Evento.fromJson(
+              (jsonDecode(mensaje as String) as Map).cast(),
             );
+            if (evento.tipo == TiposEvento.terminalRevocada) {
+              _marcarRevocada();
+              return;
+            }
+            _eventos.add(evento);
           } on Object {
             // Un mensaje que no entendemos no debe tumbar la conexión.
           }
         },
-        onDone: _programarReintento,
+        onDone: () {
+          if (canal.closeCode == 4001) {
+            _marcarRevocada();
+          } else {
+            _programarReintento();
+          }
+        },
         onError: (_) => _programarReintento(),
         cancelOnError: true,
       );
     } on Object {
-      _programarReintento();
+      if (await _fueRevocada()) {
+        _marcarRevocada();
+      } else {
+        _programarReintento();
+      }
+    }
+  }
+
+  Future<bool> _fueRevocada() async {
+    if (_cerrado) return false;
+    try {
+      await _api.listarProductos();
+      return false;
+    } on FalloApi catch (e) {
+      return e.noAutorizado;
+    } on Object {
+      return false;
+    }
+  }
+
+  void _marcarRevocada() {
+    if (_cerrado) return;
+    _cerrado = true;
+    _reintento?.cancel();
+    final canal = _canal;
+    _canal = null;
+    _cambiar(EstadoConexion.revocada);
+    if (canal != null) {
+      unawaited(canal.sink.close());
     }
   }
 
@@ -101,9 +141,13 @@ class TiempoReal {
     _reintento = Timer(Duration(seconds: segundos), _conectar);
   }
 
-  /// Reintenta ya, sin esperar (botón "Reintentar").
+  /// Reintenta ya, sin esperar (botón "Reintentar" o al volver a primer plano).
   void reconectar() {
-    if (_actual == EstadoConexion.enLinea) return;
+    if (_cerrado ||
+        _actual == EstadoConexion.enLinea ||
+        _actual == EstadoConexion.revocada) {
+      return;
+    }
     _reintento?.cancel();
     _intentos = 0;
     _conectar();

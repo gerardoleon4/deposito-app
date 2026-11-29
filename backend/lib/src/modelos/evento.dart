@@ -15,6 +15,12 @@ abstract final class TiposEvento {
   static const cajaAbierta = 'caja.abierta';
   static const cajaActualizada = 'caja.actualizada';
   static const cajaCerrada = 'caja.cerrada';
+
+  /// Cambios en terminales (registro, conexión WS, desconexión o revocación).
+  /// `terminalActualizada` solo se manda a la caja; `terminalRevocada` solo a
+  /// la terminal desvinculada antes de cerrar su socket con código `4001`.
+  static const terminalActualizada = 'terminal.actualizada';
+  static const terminalRevocada = 'terminal.revocada';
 }
 
 /// Mensaje del servidor: `{ "tipo", "datos", "fecha" }`.

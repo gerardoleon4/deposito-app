@@ -17,11 +17,36 @@ const _ambarFondo = Color(0xFFFEF3C7);
 
 /// Alertas de inventario de la caja (docs/API.md): productos agotados, bajo
 /// su mínimo o con caducidad próxima. Se recalculan en cada petición.
-class PantallaAlertas extends ConsumerWidget {
+class PantallaAlertas extends ConsumerStatefulWidget {
   const PantallaAlertas({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PantallaAlertas> createState() => _PantallaAlertasState();
+}
+
+class _PantallaAlertasState extends ConsumerState<PantallaAlertas> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() async {
+      if (!mounted) return;
+      await ref.read(alertasProvider.notifier).refrescar();
+      if (!mounted) return;
+      final actuales = ref.read(alertasProvider).value?.alertas;
+      if (actuales != null && actuales.isNotEmpty) {
+        await ref.read(alertasVistasProvider.notifier).marcarVistas(actuales);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(alertasProvider, (_, siguiente) {
+      final lista = siguiente.value?.alertas;
+      if (lista != null && lista.isNotEmpty) {
+        ref.read(alertasVistasProvider.notifier).marcarVistas(lista);
+      }
+    });
     final alertas = ref.watch(alertasProvider);
     final valor = alertas.value;
     if (valor != null) {
@@ -89,17 +114,30 @@ class _Contenido extends ConsumerWidget {
                   ),
                 ],
               ),
-              SegmentedButton<int>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 7, label: Text('7 días')),
-                  ButtonSegment(value: 15, label: Text('15 días')),
-                  ButtonSegment(value: 30, label: Text('30 días')),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: 7, label: Text('7 días')),
+                      ButtonSegment(value: 15, label: Text('15 días')),
+                      ButtonSegment(value: 30, label: Text('30 días')),
+                    ],
+                    selected: {dias},
+                    onSelectionChanged: (seleccion) => ref
+                        .read(diasAlertasProvider.notifier)
+                        .cambiar(seleccion.first),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.outlined(
+                    tooltip: 'Actualizar alertas',
+                    onPressed: actualizando
+                        ? null
+                        : () => ref.read(alertasProvider.notifier).refrescar(),
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
                 ],
-                selected: {dias},
-                onSelectionChanged: (seleccion) => ref
-                    .read(diasAlertasProvider.notifier)
-                    .cambiar(seleccion.first),
               ),
             ],
           ),
@@ -237,7 +275,12 @@ class _FilaAlerta extends ConsumerWidget {
     final esStock = alerta.esDeExistencia;
 
     return InkWell(
-      onTap: () => mostrarDetalleProducto(context, p),
+      onTap: () async {
+        await mostrarDetalleProducto(context, p);
+        if (context.mounted) {
+          await ref.read(alertasProvider.notifier).refrescar();
+        }
+      },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         decoration: BoxDecoration(
@@ -291,7 +334,12 @@ class _FilaAlerta extends ConsumerWidget {
               )
             else
               OutlinedButton(
-                onPressed: () => mostrarDetalleProducto(context, p),
+                onPressed: () async {
+                  await mostrarDetalleProducto(context, p);
+                  if (context.mounted) {
+                    await ref.read(alertasProvider.notifier).refrescar();
+                  }
+                },
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 40),
                   padding: const EdgeInsets.symmetric(horizontal: 14),

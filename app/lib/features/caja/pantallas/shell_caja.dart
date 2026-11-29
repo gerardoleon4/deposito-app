@@ -293,7 +293,7 @@ class _MenuLateral extends ConsumerWidget {
     final c = context.colores;
     final textos = Theme.of(context).textTheme;
     final ip = ref.watch(direccionLocalProvider).value;
-    final alertas = ref.watch(alertasProvider).value?.alertas.length ?? 0;
+    final alertas = ref.watch(alertasSinLeerProvider);
     final pedidos = ref.watch(pedidosPendientesProvider).value?.length ?? 0;
 
     return Container(

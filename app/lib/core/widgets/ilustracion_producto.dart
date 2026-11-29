@@ -36,9 +36,9 @@ class IlustracionProducto extends ConsumerWidget {
       ),
       child: const SizedBox.expand(),
     );
-    final archivoEjemplo = cargarDatosEjemplo
-        ? fotosDeEjemplo[producto.codigo]
-        : null;
+    final archivoEjemplo =
+        fotosCatalogoInicial[producto.codigo] ??
+        (cargarDatosEjemplo ? fotosDeEjemplo[producto.codigo] : null);
     final ejemplo = archivoEjemplo == null
         ? null
         : Padding(

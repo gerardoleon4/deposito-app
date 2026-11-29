@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/tema/colores.dart';
 import '../../../core/api/fallo_api.dart';
 import '../../../core/config/configuracion.dart';
+import '../../../core/tiempo_real/tiempo_real.dart';
 import '../../../core/widgets/indicador_conexion.dart';
 import '../../catalogo/estado/productos.dart';
 import '../estado/pedido_borrador.dart';
@@ -42,22 +43,53 @@ const _pestanas = [
 
 /// Marco de la terminal: encabezado café con el estado de la conexión y
 /// pestañas abajo, a la mano del pulgar.
-class ShellTerminal extends ConsumerWidget {
+class ShellTerminal extends ConsumerStatefulWidget {
   const ShellTerminal({super.key, required this.seccion, required this.child});
 
   final String seccion;
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ShellTerminal> createState() => _ShellTerminalState();
+}
+
+class _ShellTerminalState extends ConsumerState<ShellTerminal>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      final tr = ref.read(tiempoRealProvider).value;
+      tr?.reconectar();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final c = context.colores;
     final nombre =
         ref.watch(configuracionProvider).conexion?.nombre ?? 'Terminal';
     final indice = _pestanas
-        .indexWhere((p) => p.ruta == seccion)
+        .indexWhere((p) => p.ruta == widget.seccion)
         .clamp(0, _pestanas.length - 1);
+    final estadoConexion =
+        ref.watch(estadoConexionProvider).value ?? EstadoConexion.conectando;
     final error = ref.watch(productosProvider).error;
-    final revocada = error is FalloApi && error.noAutorizado;
+    final revocada =
+        estadoConexion == EstadoConexion.revocada ||
+        (error is FalloApi && error.noAutorizado);
+    final sinConexion = estadoConexion == EstadoConexion.sinConexion;
     final enPedido = ref.watch(pedidoBorradorProvider).articulos;
 
     return Scaffold(
@@ -88,6 +120,18 @@ class ShellTerminal extends ConsumerWidget {
                         ],
                       ),
                     ),
+                    if (sinConexion)
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: c.vidrioTinta,
+                        ),
+                        onPressed: () {
+                          ref.read(tiempoRealProvider).value?.reconectar();
+                          ref.invalidate(productosProvider);
+                        },
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        label: const Text('Reintentar'),
+                      ),
                   ],
                 ),
               ),
@@ -109,7 +153,7 @@ class ShellTerminal extends ConsumerWidget {
                 ),
               ],
             ),
-          Expanded(child: child),
+          Expanded(child: widget.child),
         ],
       ),
       bottomNavigationBar: NavigationBar(

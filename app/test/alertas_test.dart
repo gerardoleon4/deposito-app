@@ -68,4 +68,31 @@ void main() {
     expect(find.text('Poco stock'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('abrir Alertas limpia la insignia de sin leer en el menú', (
+    tester,
+  ) async {
+    final api = ApiFalsa()..hoy = '2026-10-02';
+    await montarApp(tester, preferencias: prefsCaja, api: api);
+
+    // En Inicio, el menú lateral muestra la insignia de alertas sin leer.
+    final menuAlertas = find.ancestor(
+      of: find.text('Alertas'),
+      matching: find.byType(InkWell),
+    );
+    expect(
+      find.descendant(of: menuAlertas, matching: find.text('2')),
+      findsOneWidget,
+    );
+
+    // Al abrir Alertas, se refresca y se marcan como vistas, quitando la insignia.
+    await tester.tap(find.text('Alertas').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Corona Mega'), findsOneWidget);
+    expect(
+      find.descendant(of: menuAlertas, matching: find.text('2')),
+      findsNothing,
+    );
+  });
 }

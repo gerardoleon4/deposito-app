@@ -107,9 +107,15 @@ class _VincularTerminalState extends ConsumerState<VincularTerminal> {
         setState(() {
           _conectando = false;
           _manual = true;
-          _error = e.codigo == 'codigo_invalido'
-              ? 'El código es incorrecto o ya venció. Genera otro en la caja.'
-              : e.mensaje;
+          _error = switch (e.codigo) {
+            'codigo_invalido' =>
+              'El código es incorrecto o ya venció. Genera otro en la caja.',
+            'sin_conexion' =>
+              'No se encontró la caja en $hostLimpio:$puerto. Revisa que el '
+                  'teléfono y el iPad estén en la misma Wi-Fi y que Anaquel '
+                  'esté abierto en el iPad.',
+            _ => e.mensaje,
+          };
         });
       }
     } on Object catch (e) {
