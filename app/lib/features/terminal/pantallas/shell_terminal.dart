@@ -7,6 +7,7 @@ import '../../../core/api/fallo_api.dart';
 import '../../../core/config/configuracion.dart';
 import '../../../core/tiempo_real/tiempo_real.dart';
 import '../../../core/widgets/indicador_conexion.dart';
+import '../../../core/widgets/marca.dart';
 import '../../catalogo/estado/productos.dart';
 import '../estado/pedido_borrador.dart';
 
@@ -96,25 +97,30 @@ class _ShellTerminalState extends ConsumerState<ShellTerminal>
       body: Column(
         children: [
           Container(
-            color: c.vidrio,
+            decoration: BoxDecoration(
+              color: c.superficie,
+              border: Border(bottom: BorderSide(color: c.linea)),
+            ),
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+                padding: const EdgeInsets.fromLTRB(18, 12, 16, 14),
                 child: Row(
                   children: [
+                    const LogoAnaquel(tamano: 36),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             _pestanas[indice].titulo,
-                            style: Theme.of(context).textTheme.headlineLarge
-                                ?.copyWith(color: c.vidrioTinta),
+                            style: Theme.of(context).textTheme.headlineMedium
+                                ?.copyWith(color: c.tinta),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                           IndicadorConexion(
-                            colorTexto: c.vidrioTinta2,
+                            colorTexto: c.tinta2,
                             etiquetaEnLinea: '$nombre, conectada a la caja',
                           ),
                         ],
@@ -122,9 +128,7 @@ class _ShellTerminalState extends ConsumerState<ShellTerminal>
                     ),
                     if (sinConexion)
                       TextButton.icon(
-                        style: TextButton.styleFrom(
-                          foregroundColor: c.vidrioTinta,
-                        ),
+                        style: TextButton.styleFrom(foregroundColor: c.azul),
                         onPressed: () {
                           ref.read(tiempoRealProvider).value?.reconectar();
                           ref.invalidate(productosProvider);

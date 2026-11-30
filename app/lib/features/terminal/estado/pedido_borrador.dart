@@ -59,17 +59,18 @@ class PedidoBorradorNotifier extends Notifier<PedidoBorrador> {
   @override
   PedidoBorrador build() => const PedidoBorrador([]);
 
-  /// Agrega uno; si ya estaba, sube la cantidad.
-  void agregar(Producto producto, {bool porCaja = false}) {
+  /// Agrega [cantidad] unidades (por defecto 1); si ya estaba, suma.
+  void agregar(Producto producto, {bool porCaja = false, int cantidad = 1}) {
+    if (cantidad < 1) return;
     final clave = '${producto.id}_${porCaja ? 'caja' : 'pieza'}';
     final i = state.lineas.indexWhere((l) => l.clave == clave);
     if (i < 0) {
       state = PedidoBorrador([
         ...state.lineas,
-        LineaBorrador(producto: producto, porCaja: porCaja, cantidad: 1),
+        LineaBorrador(producto: producto, porCaja: porCaja, cantidad: cantidad),
       ]);
     } else {
-      _cambiar(state.lineas[i], state.lineas[i].cantidad + 1);
+      _cambiar(state.lineas[i], state.lineas[i].cantidad + cantidad);
     }
   }
 

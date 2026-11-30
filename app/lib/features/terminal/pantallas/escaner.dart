@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../app/tema/colores.dart';
@@ -53,6 +54,7 @@ class _PantallaEscanerState extends State<PantallaEscaner> {
               final valor = captura.barcodes.firstOrNull?.rawValue;
               if (_listo || valor == null || valor.isEmpty) return;
               _listo = true;
+              HapticFeedback.mediumImpact();
               Navigator.pop(context, valor);
             },
             errorBuilder: (context, error) => Center(

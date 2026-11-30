@@ -1,5 +1,6 @@
 import 'package:deposito_backend/deposito_backend.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/tema/colores.dart';
@@ -38,8 +39,9 @@ class _PantallaEscanearState extends ConsumerState<PantallaEscanear> {
   }
 
   void _buscar(String codigo) {
-    _codigo.text = codigo.trim();
-    setState(() => _buscado = codigo.trim());
+    final limpio = codigo.trim();
+    _codigo.text = limpio;
+    setState(() => _buscado = limpio.isEmpty ? null : limpio);
     FocusScope.of(context).unfocus();
   }
 
@@ -90,9 +92,20 @@ class _PantallaEscanearState extends ConsumerState<PantallaEscanear> {
                 controller: _codigo,
                 textCapitalization: TextCapitalization.characters,
                 textInputAction: TextInputAction.search,
+                onChanged: (_) => setState(() {}),
                 onSubmitted: _buscar,
-                decoration: const InputDecoration(
-                  hintText: 'O escribe el código (ej. MOD001)',
+                decoration: InputDecoration(
+                  hintText: 'Código o nombre (ej. MOD001 o Corona)',
+                  suffixIcon: _codigo.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Borrar',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _codigo.clear();
+                            setState(() => _buscado = null);
+                          },
+                        ),
                 ),
               ),
             ),
@@ -120,16 +133,66 @@ class _PantallaEscanearState extends ConsumerState<PantallaEscanear> {
             codigo,
           )) {
             final Producto p => _Resultado(producto: p),
-            null => EstadoVacio(
-              icono: Icons.search_off_rounded,
-              titulo: 'Código no registrado',
-              mensaje:
-                  'El código $codigo no está en el catálogo. Pide en la caja que lo den de alta.',
-            ),
+            null => _coincidenciasONoEncontrado(value, codigo),
           },
           _ => const Padding(padding: EdgeInsets.all(32), child: Cargando()),
         },
       ],
+    );
+  }
+
+  Widget _coincidenciasONoEncontrado(List<Producto> lista, String consulta) {
+    final q = normalizarBusqueda(consulta);
+    final coincidencias = [
+      for (final p in lista)
+        if (q.isNotEmpty && normalizarBusqueda(p.nombre).contains(q)) p,
+    ];
+    if (coincidencias.isEmpty) {
+      return EstadoVacio(
+        icono: Icons.search_off_rounded,
+        titulo: 'Código no registrado',
+        mensaje:
+            'El código $consulta no está en el catálogo. Pide en la caja que lo den de alta.',
+      );
+    }
+    final c = context.colores;
+    return Container(
+      decoration: BoxDecoration(
+        color: c.superficie,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.linea),
+        boxShadow: c.sombra,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+            child: Text(
+              'Coincidencias (${coincidencias.length})',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          for (final p in coincidencias.take(6))
+            ListTile(
+              leading: SizedBox(
+                width: 44,
+                height: 44,
+                child: IlustracionProducto(producto: p, radio: 8),
+              ),
+              title: Text(
+                p.nombre,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                '${dinero(p.precio)} · ${existenciaLegible(p)}',
+                style: TextStyle(color: c.tinta2),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _buscar(p.codigo),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -242,6 +305,7 @@ class _Resultado extends ConsumerWidget {
   }
 
   void _agregar(BuildContext context, WidgetRef ref, {required bool porCaja}) {
+    HapticFeedback.lightImpact();
     ref
         .read(pedidoBorradorProvider.notifier)
         .agregar(producto, porCaja: porCaja);

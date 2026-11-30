@@ -77,11 +77,12 @@ List<Producto> filtrarProductos(
 List<String> categoriasDe(List<Producto> lista) =>
     {for (final p in lista) p.categoria}.toList()..sort();
 
-/// Producto con ese código de barras, o `null`.
+/// Producto con ese código de barras (insensible a mayúsculas), o `null`.
 Producto? porCodigo(List<Producto> lista, String codigo) {
-  final c = codigo.trim();
+  final c = codigo.trim().toUpperCase();
+  if (c.isEmpty) return null;
   for (final p in lista) {
-    if (p.codigo == c) return p;
+    if (p.codigo.trim().toUpperCase() == c) return p;
   }
   return null;
 }
