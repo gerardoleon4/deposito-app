@@ -85,6 +85,8 @@ const fotosCatalogoInicial = {
   'MOD066': 'victoria_lata.jpg',
   'MOD067': 'victoria_lata.jpg',
   'MOD068': 'victoria_lata.jpg',
+  // Producto temporal de prueba para escáner de código de barras.
+  '7798422620632': 'monster_lando_norris.jpg',
 };
 
 /// Carpeta de las fotos dentro de los assets de la app.

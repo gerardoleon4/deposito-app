@@ -1,3 +1,5 @@
+import '../db/repositorio_ajustes.dart';
+import '../db/repositorio_productos.dart';
 import '../servicios/servicio_productos.dart';
 
 /// Catálogo e inventario real inicial (Modelorama Oaxaca, corte 21/11/2026)
@@ -80,4 +82,30 @@ void cargarInventarioInicial(ServicioProductos productos) {
     'csv': inventarioInicialCsv,
     'soloRevisar': false,
   }, origen: 'Inventario inicial');
+}
+
+/// Siembra una sola vez el producto temporal de prueba (Monster Energy
+/// `7798422620632`) para probar el escáner de códigos de barras. Si el usuario
+/// lo elimina después desde Catálogo, no vuelve a crearse.
+void asegurarProductoPruebaMonster(
+  ServicioProductos productos,
+  RepositorioProductos repo,
+  RepositorioAjustes ajustes,
+) {
+  const claveBandera = 'seed_monster_prueba_7798422620632';
+  if (ajustes.leer(claveBandera) == '1') return;
+  if (repo.porCodigo('7798422620632') == null) {
+    productos.crear({
+      'codigo': '7798422620632',
+      'nombre': 'Monster Energy Lando Norris',
+      'categoria': 'refresco',
+      'presentacion': 'Lata 473 ml',
+      'precio': 4500,
+      'precioCaja': 102000,
+      'piezasPorCaja': 24,
+      'existenciaPiezas': 24,
+      'minimo': 6,
+    }, origen: 'Prueba escáner');
+  }
+  ajustes.escribir(claveBandera, '1');
 }

@@ -245,6 +245,9 @@ class DepositoServer {
         cargarInventarioInicial(productos);
         bitacora.info('Inventario inicial Modelorama Oaxaca cargado');
       }
+      if (inventarioInicial && !datosEjemplo) {
+        asegurarProductoPruebaMonster(productos, repoProductos, ajustes);
+      }
       if (datosEjemplo) _ponerFotosEjemplo(productos, repoProductos);
       // En demo se puede cobrar desde el primer arranque. Solo si nunca hubo
       // un turno: después de un corte, la caja se queda cerrada.

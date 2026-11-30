@@ -648,12 +648,16 @@ void main() {
       expect(res.statusCode, 200);
       final body = await utf8.decodeStream(res);
       final productos = (jsonDecode(body) as Map)['productos'] as List<dynamic>;
-      expect(productos, hasLength(68));
+      expect(productos, hasLength(69));
+      expect(
+        productos.any((p) => (p as Map)['codigo'] == '7798422620632'),
+        isTrue,
+      );
       final totalPiezas = productos.fold<int>(
         0,
         (sum, p) => sum + ((p as Map)['existenciaPiezas'] as int),
       );
-      expect(totalPiezas, 13816);
+      expect(totalPiezas, 13816 + 24);
     },
   );
 }
