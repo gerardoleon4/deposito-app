@@ -8,6 +8,7 @@ import '../../../core/api/fallo_api.dart';
 import '../../../core/api/pedido.dart';
 import '../../../core/formato/formato.dart';
 import '../../../core/widgets/estados.dart';
+import '../../../core/widgets/ilustracion_producto.dart';
 import '../../pdv/estado/carrito.dart';
 import '../estado/pedidos_provider.dart';
 
@@ -127,19 +128,27 @@ class _FilaPedido extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colores;
     final articulos = pedido.articulos;
+    final primerProducto = pedido.lineas
+        .map((l) => productos[l.productoId])
+        .whereType<Producto>()
+        .firstOrNull;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: c.lagerSuave,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(Icons.receipt_long_rounded, color: c.azul),
+          SizedBox(
+            width: 48,
+            height: 48,
+            child: primerProducto != null
+                ? IlustracionProducto(producto: primerProducto, radio: 12)
+                : Container(
+                    decoration: BoxDecoration(
+                      color: c.lagerSuave,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(Icons.receipt_long_rounded, color: c.azul),
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(

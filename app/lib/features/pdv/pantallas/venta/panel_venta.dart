@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/tema/colores.dart';
 import '../../../../core/formato/formato.dart';
 import '../../../../core/textos.dart';
+import '../../../../core/widgets/ilustracion_producto.dart';
 import '../../../envases/datos/modelos_envases.dart';
 import '../../estado/carrito.dart';
 import 'comun.dart';
@@ -145,6 +146,14 @@ class PanelVenta extends ConsumerWidget {
                         child: Material(
                           type: MaterialType.transparency,
                           child: ListTile(
+                            leading: SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: IlustracionProducto(
+                                producto: item.producto,
+                                radio: 8,
+                              ),
+                            ),
                             title: Text(
                               nombreItem(item),
                               style: TextStyle(

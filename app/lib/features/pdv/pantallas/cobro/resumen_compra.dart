@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/tema/colores.dart';
 import '../../../../core/formato/formato.dart';
+import '../../../../core/widgets/ilustracion_producto.dart';
 import '../../../envases/datos/modelos_envases.dart';
 import '../../estado/carrito.dart';
 import 'comun.dart';
@@ -104,6 +105,15 @@ class ResumenCompra extends ConsumerWidget {
                                 ),
                                 child: Row(
                                   children: [
+                                    SizedBox(
+                                      width: 42,
+                                      height: 42,
+                                      child: IlustracionProducto(
+                                        producto: item.producto,
+                                        radio: 8,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 10,

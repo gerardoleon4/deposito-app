@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/tema/colores.dart';
+import '../../../../core/api/fallo_api.dart';
 import '../../../../core/api/proveedores.dart';
 import '../../../../core/formato/formato.dart';
 import '../../../../core/respaldo/respaldos.dart';
@@ -23,6 +24,7 @@ class SeguridadRespaldo extends ConsumerStatefulWidget {
 class _SeguridadRespaldoState extends ConsumerState<SeguridadRespaldo> {
   File? _ultimo;
   bool _generando = false;
+  bool _compartiendo = false;
 
   @override
   void initState() {
@@ -40,6 +42,7 @@ class _SeguridadRespaldoState extends ConsumerState<SeguridadRespaldo> {
   }
 
   Future<void> _generar(BuildContext context) async {
+    if (_generando) return;
     setState(() => _generando = true);
     try {
       final api = await ref.read(apiProvider.future);
@@ -53,25 +56,42 @@ class _SeguridadRespaldoState extends ConsumerState<SeguridadRespaldo> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _generando = false);
-      if (context.mounted) avisar(context, 'No se pudo generar: $e');
+      if (context.mounted) {
+        avisar(context, 'No se pudo generar: ${mensajeDeError(e)}');
+      }
     }
   }
 
-  Future<void> _compartir(BuildContext context) async {
-    final origen = origenCompartir(context);
-    Navigator.pop(context);
+  Future<void> _compartir(
+    BuildContext origenContext, {
+    bool cerrarDialogo = false,
+  }) async {
+    if (_compartiendo) return;
     final archivo = _ultimo;
     if (archivo == null) return;
+    final origen = origenCompartir(origenContext);
+    if (cerrarDialogo && origenContext.mounted) {
+      Navigator.pop(origenContext);
+      // En iPadOS UIKit no puede abrir UIActivityViewController mientras el
+      // diálogo sigue animando su cierre; esperar un instante evita bloqueos.
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    if (!mounted) return;
+    setState(() => _compartiendo = true);
     try {
       await compartirRespaldo(archivo, origen: origen);
     } catch (e) {
-      if (mounted) avisar(this.context, 'No se pudo compartir: $e');
+      if (mounted) {
+        avisar(context, 'No se pudo compartir: ${mensajeDeError(e)}');
+      }
+    } finally {
+      if (mounted) setState(() => _compartiendo = false);
     }
   }
 
   String get _textoUltimo {
     final f = _ultimo;
-    if (f == null) return 'Aún no se ha creado';
+    if (f == null || !f.existsSync()) return 'Aún no se ha creado';
     final kb = (f.lengthSync() / 1024).ceil();
     return '${fechaHora(f.lastModifiedSync().toUtc().toIso8601String())} · $kb KB';
   }
@@ -79,9 +99,9 @@ class _SeguridadRespaldoState extends ConsumerState<SeguridadRespaldo> {
   void _mostrarAlertaExportar(BuildContext context) {
     final c = context.colores;
 
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogoContext) => AlertDialog(
         backgroundColor: c.fondo,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -92,21 +112,12 @@ class _SeguridadRespaldoState extends ConsumerState<SeguridadRespaldo> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: c.alertaSuave.withValues(
-                  alpha: 0.2,
-                ), // Yellowish/amber background
+                color: c.verdeSuave,
                 shape: BoxShape.circle,
               ),
-              child: const Text(
-                '!',
-                style: TextStyle(
-                  color: Colors.amber,
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              child: Icon(Icons.check_circle_rounded, color: c.verde, size: 32),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             Text(
               'Respaldo listo para exportar',
               style: TextStyle(
@@ -117,16 +128,22 @@ class _SeguridadRespaldoState extends ConsumerState<SeguridadRespaldo> {
               ),
               textAlign: TextAlign.center,
             ),
+            const SizedBox(height: 8),
+            Text(
+              _ultimo?.uri.pathSegments.last ?? 'anaquel.db',
+              style: TextStyle(fontSize: 13, color: c.tinta2),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: Colors.amber.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
               ),
               child: Text(
-                'Guarde este archivo en un lugar seguro. Contiene todo su inventario y cortes de caja.',
+                'Guarda este archivo en Archivos, iCloud o AirDrop. Contiene todo tu inventario, ventas y cortes de caja.',
                 style: TextStyle(
                   fontSize: 13,
                   color: Colors.brown[800],
@@ -134,14 +151,17 @@ class _SeguridadRespaldoState extends ConsumerState<SeguridadRespaldo> {
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 22),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  _mostrarBottomSheetCompartir(context);
-                },
+              child: ElevatedButton.icon(
+                onPressed: () =>
+                    _compartir(dialogoContext, cerrarDialogo: true),
+                icon: const Icon(Icons.ios_share_rounded),
+                label: const Text(
+                  'Guardar o compartir',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: c.azul,
                   foregroundColor: Colors.white,
@@ -151,104 +171,18 @@ class _SeguridadRespaldoState extends ConsumerState<SeguridadRespaldo> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text(
-                  Textos.continuar,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                ),
               ),
             ),
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: TextButton(
-                onPressed: () => Navigator.pop(context),
+                onPressed: () => Navigator.pop(dialogoContext),
                 style: TextButton.styleFrom(foregroundColor: c.tinta2),
-                child: const Text(Textos.cancelar),
+                child: const Text(Textos.cerrar),
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  void _mostrarBottomSheetCompartir(BuildContext context) {
-    final c = context.colores;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => Container(
-        decoration: BoxDecoration(
-          color: c.fondo,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        padding: const EdgeInsets.all(24),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: c.linea,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'Compartir respaldo',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: c.tinta,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _ultimo?.uri.pathSegments.last ?? 'anaquel.db',
-                style: TextStyle(fontSize: 14, color: c.tinta2),
-              ),
-              const SizedBox(height: 32),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _OpcionCompartir(
-                    icono: Icons.wifi_tethering,
-                    texto: 'AirDrop',
-                    alPresionar: () => _compartir(context),
-                  ),
-                  _OpcionCompartir(
-                    icono: Icons.folder_rounded,
-                    texto: 'Guardar en\nArchivos',
-                    alPresionar: () => _compartir(context),
-                  ),
-                  _OpcionCompartir(
-                    icono: Icons.ios_share_rounded,
-                    texto: 'Compartir',
-                    alPresionar: () => _compartir(context),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: TextButton.styleFrom(
-                    foregroundColor: c.tinta2,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  child: const Text(
-                    Textos.cancelar,
-                    style: TextStyle(fontSize: 16),
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -393,57 +327,47 @@ class _SeguridadRespaldoState extends ConsumerState<SeguridadRespaldo> {
                     ),
                     child: Text(
                       _generando ? 'Generando…' : 'Generar respaldo manual',
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
+                  if (_ultimo != null) ...[
+                    const SizedBox(height: 12),
+                    Builder(
+                      builder: (btnContext) => OutlinedButton.icon(
+                        onPressed: _compartiendo
+                            ? null
+                            : () => _compartir(btnContext),
+                        icon: _compartiendo
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.ios_share_rounded),
+                        label: Text(
+                          _compartiendo
+                              ? 'Abriendo opciones…'
+                              : 'Exportar / Guardar último respaldo',
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _OpcionCompartir extends StatelessWidget {
-  const _OpcionCompartir({
-    required this.icono,
-    required this.texto,
-    required this.alPresionar,
-  });
-
-  final IconData icono;
-  final String texto;
-  final VoidCallback alPresionar;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colores;
-
-    return GestureDetector(
-      onTap: alPresionar,
-      child: Column(
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: c.azul.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Icon(icono, color: c.azul, size: 28),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            texto,
-            style: TextStyle(fontSize: 12, color: c.tinta),
-            textAlign: TextAlign.center,
-          ),
-        ],
       ),
     );
   }
